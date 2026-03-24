@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevHub — Calculator · Todo · Contact</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root[data-theme="dark"] {
+            --bg: #0a0a0f;
+            --bg2: #111118;
+            --surface: #16161f;
+            --surface2: #1e1e2a;
+            --border: rgba(255,255,255,0.07);
+            --text: #f0f0f8;
+            --text2: #8888aa;
+            --accent: #7c6af7;
+            --accent2: #e05fff;
+            --accent3: #3fffd8;
+            --danger: #ff4f6d;
+            --success: #3fffd8;
+            --shadow: rgba(124,106,247,0.18);
+        }
+        :root[data-theme="light"] {
+            --bg: #f0effe;
+            --bg2: #e8e6fd;
+            --surface: #ffffff;
+            --surface2: #f4f3fd;
+            --border: rgba(0,0,0,0.09);
+            --text: #1a1a2e;
+            --text2: #6666aa;
+            --accent: #6c5ce7;
+            --accent2: #d63ef2;
+            --accent3: #00c9a7;
+            --danger: #e0274f;
+            --success: #00c9a7;
+            --shadow: rgba(108,92,231,0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            transition: background 0.4s, color 0.4s;
+            overflow-x: hidden;
+        }
+
+        /* BG decorative blobs */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px; right: -200px;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, var(--accent) 0%, transparent 65%);
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 0;
+            animation: blobMove 8s ease-in-out infinite alternate;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -200px; left: -150px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, var(--accent2) 0%, transparent 65%);
+            opacity: 0.07;
+            pointer-events: none;
+            z-index: 0;
+            animation: blobMove 10s ease-in-out infinite alternate-reverse;
+        }
+        @keyframes blobMove {
+            from { transform: translate(0,0) scale(1); }
+            to { transform: translate(40px, 60px) scale(1.1); }
+        }
+
+        /* HEADER */
+        header {
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px;
+            height: 70px;
+            background: rgba(10,10,15,0.7);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            transition: background 0.4s;
+        }
+        [data-theme="light"] header { background: rgba(240,238,254,0.75); }
+
+        .logo {
+            font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        nav { display: flex; gap: 6px; }
+        nav button {
+            background: transparent; border: 1px solid transparent;
+            color: var(--text2); padding: 8px 18px; border-radius: 50px;
+            font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: all 0.25s;
+        }
+        nav button:hover, nav button.active {
+            background: var(--surface2); border-color: var(--border);
+            color: var(--text);
+        }
+        nav button.active {
+            background: var(--accent); border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .theme-toggle {
+            width: 52px; height: 28px;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 50px; cursor: pointer; position: relative;
+            transition: all 0.3s;
+        }
+        .theme-toggle::after {
+            content: '';
+            position: absolute; top: 3px; left: 3px;
+            width: 20px; height: 20px; border-radius: 50%;
+            background: var(--accent);
+            transition: transform 0.3s;
+        }
+        [data-theme="light"] .theme-toggle::after {
+            transform: translateX(24px);
+            background: var(--accent2);
+        }
+
+        /* MAIN */
+        main {
+            position: relative; z-index: 1;
+            max-width: 1100px; margin: 0 auto;
+            padding: 50px 20px 80px;
+        }
+
+        .page { display: none; animation: fadeUp 0.4s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* PAGE TITLE */
+        .page-header { margin-bottom: 40px; }
+        .page-header h1 {
+            font-size: clamp(32px, 5vw, 56px);
+            font-weight: 800; line-height: 1.1;
+            letter-spacing: -1px;
+        }
+        .page-header h1 span {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .page-header p { color: var(--text2); font-size: 16px; margin-top: 10px; }
+
+        /* ====================== CALCULATOR ====================== */
+        .calc-wrapper {
+            display: flex; justify-content: center;
+        }
+        .calc {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 28px;
+            width: 360px;
+            box-shadow: 0 24px 60px var(--shadow);
+        }
+        .calc-display {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            min-height: 90px;
+            display: flex; flex-direction: column;
+            align-items: flex-end; justify-content: flex-end;
+        }
+        .calc-expression {
+            font-family: 'DM Mono', monospace;
+            font-size: 14px; color: var(--text2);
+            min-height: 20px; word-break: break-all;
+        }
+        .calc-value {
+            font-family: 'DM Mono', monospace;
+            font-size: 40px; font-weight: 500;
+            color: var(--text);
+            word-break: break-all;
+        }
+        .calc-keys {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        }
+        .key {
+            height: 72px; border: none; border-radius: 14px;
+            font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700;
+            cursor: pointer; transition: all 0.15s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .key:active { transform: scale(0.93); }
+
+        .key-num {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .key-num:hover { background: var(--bg2); border-color: var(--accent); color: var(--accent); }
+
+        .key-op {
+            background: rgba(124,106,247,0.12);
+            color: var(--accent);
+            border: 1px solid rgba(124,106,247,0.2);
+        }
+        .key-op:hover { background: var(--accent); color: #fff; }
+
+        .key-clear {
+            background: rgba(255,79,109,0.12);
+            color: var(--danger);
+            border: 1px solid rgba(255,79,109,0.2);
+        }
+        .key-clear:hover { background: var(--danger); color: #fff; }
+
+        .key-equals {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            border: none;
+            box-shadow: 0 6px 24px var(--shadow);
+        }
+        .key-equals:hover { transform: translateY(-2px); box-shadow: 0 10px 30px var(--shadow); }
+
+        /* ====================== TODO ====================== */
+        .todo-wrapper { max-width: 680px; }
+
+        .todo-input-row {
+            display: flex; gap: 12px; margin-bottom: 28px;
+        }
+        .todo-input-row input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+            font-family: 'Syne', sans-serif; font-size: 16px;
+            color: var(--text);
+            outline: none;
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+        .todo-input-row input::placeholder { color: var(--text2); }
+        .todo-input-row input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124,106,247,0.15);
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff; border: none;
+            padding: 16px 28px; border-radius: 14px;
+            font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 16px var(--shadow);
+            white-space: nowrap;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px var(--shadow); }
+
+        .todo-filters {
+            display: flex; gap: 8px; margin-bottom: 20px;
+        }
+        .filter-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text2); padding: 8px 18px;
+            border-radius: 50px; font-family: 'Syne', sans-serif;
+            font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--accent); border-color: var(--accent);
+            color: #fff;
+        }
+
+        .todo-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .todo-item {
+            display: flex; align-items: center; gap: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 20px;
+            transition: all 0.2s;
+            animation: fadeUp 0.3s ease;
+        }
+        .todo-item:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 20px var(--shadow);
+            transform: translateX(4px);
+        }
+        .todo-item.done { opacity: 0.5; }
+        .todo-item.done .todo-text { text-decoration: line-through; color: var(--text2); }
+
+        .todo-check {
+            width: 24px; height: 24px; border-radius: 8px;
+            border: 2px solid var(--border);
+            background: transparent; cursor: pointer;
+            flex-shrink: 0; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .todo-check.checked {
+            background: var(--success); border-color: var(--success);
+        }
+        .todo-check.checked::after { content: '✓'; color: #000; font-size: 13px; font-weight: 800; }
+
+        .todo-text { flex: 1; font-size: 16px; }
+
+        .todo-delete {
+            background: transparent; border: none;
+            color: var(--text2); cursor: pointer; font-size: 18px;
+            padding: 4px 8px; border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .todo-delete:hover { background: rgba(255,79,109,0.15); color: var(--danger); }
+
+        .todo-empty {
+            text-align: center; padding: 50px 20px;
+            color: var(--text2); font-size: 15px;
+        }
+        .todo-empty span { display: block; font-size: 48px; margin-bottom: 12px; }
+
+        .todo-stats {
+            margin-bottom: 16px;
+            font-size: 13px; color: var(--text2);
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* ====================== CONTACT ====================== */
+        .contact-wrapper {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+            align-items: start;
+        }
+        @media (max-width: 700px) { .contact-wrapper { grid-template-columns: 1fr; } }
+
+        .contact-info h2 {
+            font-size: 26px; font-weight: 800; margin-bottom: 16px;
+        }
+        .contact-info p {
+            color: var(--text2); line-height: 1.7; margin-bottom: 30px;
+        }
+
+        .contact-cards { display: flex; flex-direction: column; gap: 14px; }
+        .contact-card {
+            display: flex; align-items: center; gap: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px; padding: 16px 20px;
+        }
+        .contact-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .contact-icon.purple { background: rgba(124,106,247,0.15); }
+        .contact-icon.pink { background: rgba(224,95,255,0.15); }
+        .contact-icon.teal { background: rgba(63,255,216,0.15); }
+        .contact-card-info label {
+            font-size: 11px; font-weight: 700; letter-spacing: 1px;
+            text-transform: uppercase; color: var(--text2);
+        }
+        .contact-card-info p { font-size: 15px; font-weight: 600; margin-top: 2px; }
+
+        .contact-form {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px; padding: 32px;
+            box-shadow: 0 16px 50px var(--shadow);
+        }
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; margin-bottom: 8px;
+            font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+            color: var(--text2);
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-family: 'Syne', sans-serif; font-size: 15px;
+            color: var(--text); outline: none;
+            transition: all 0.2s;
+        }
+        .form-group input::placeholder,
+        .form-group textarea::placeholder { color: var(--text2); }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124,106,247,0.12);
+            background: var(--surface);
+        }
+        .form-group textarea { resize: vertical; min-height: 120px; }
+
+        .btn-send {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff; border: none; border-radius: 14px;
+            font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 8px 28px var(--shadow);
+            letter-spacing: 0.5px;
+        }
+        .btn-send:hover { transform: translateY(-3px); box-shadow: 0 14px 40px var(--shadow); }
+        .btn-send:active { transform: translateY(0); }
+
+        .form-success {
+            display: none;
+            text-align: center; padding: 30px;
+        }
+        .form-success.show { display: block; animation: fadeUp 0.4s ease; }
+        .form-success span { font-size: 50px; }
+        .form-success h3 { font-size: 22px; font-weight: 800; margin: 12px 0 6px; }
+        .form-success p { color: var(--text2); }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg2); }
+        ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* RESPONSIVE */
+        @media (max-width: 600px) {
+            header { padding: 0 16px; }
+            .logo { font-size: 18px; }
+            nav button { padding: 6px 12px; font-size: 12px; }
+            main { padding: 30px 14px; }
+            .calc { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">DevHub ✦</div>
+    <nav>
+        <button class="active" onclick="showPage('calc', this)">🧮 Kalkulator</button>
+        <button onclick="showPage('todo', this)">✅ Todo</button>
+        <button onclick="showPage('contact', this)">✉️ Kontakt</button>
+    </nav>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Rejimni o'zgartir"></button>
+</header>
+
+<main>
+
+    <!-- ===== CALCULATOR PAGE ===== -->
+    <div class="page active" id="page-calc">
+        <div class="page-header">
+            <h1>Hisob<span>lash</span></h1>
+            <p>Tez va qulay kalkulator</p>
+        </div>
+        <div class="calc-wrapper">
+            <div class="calc">
+                <div class="calc-display">
+                    <div class="calc-expression" id="calcExpr"></div>
+                    <div class="calc-value" id="calcVal">0</div>
+                </div>
+                <div class="calc-keys">
+                    <button class="key key-clear" onclick="calcPress('C')">C</button>
+                    <button class="key key-op" onclick="calcPress('±')">±</button>
+                    <button class="key key-op" onclick="calcPress('%')">%</button>
+                    <button class="key key-op" onclick="calcPress('/')">÷</button>
+
+                    <button class="key key-num" onclick="calcPress('7')">7</button>
+                    <button class="key key-num" onclick="calcPress('8')">8</button>
+                    <button class="key key-num" onclick="calcPress('9')">9</button>
+                    <button class="key key-op" onclick="calcPress('*')">×</button>
+
+                    <button class="key key-num" onclick="calcPress('4')">4</button>
+                    <button class="key key-num" onclick="calcPress('5')">5</button>
+                    <button class="key key-num" onclick="calcPress('6')">6</button>
+                    <button class="key key-op" onclick="calcPress('-')">−</button>
+
+                    <button class="key key-num" onclick="calcPress('1')">1</button>
+                    <button class="key key-num" onclick="calcPress('2')">2</button>
+                    <button class="key key-num" onclick="calcPress('3')">3</button>
+                    <button class="key key-op" onclick="calcPress('+')">+</button>
+
+                    <button class="key key-num" style="grid-column: span 2" onclick="calcPress('0')">0</button>
+                    <button class="key key-num" onclick="calcPress('.')">.</button>
+                    <button class="key key-equals" onclick="calcPress('=')">=</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TODO PAGE ===== -->
+    <div class="page" id="page-todo">
+        <div class="page-header">
+            <h1>Vazifa<span>lar</span></h1>
+            <p>Kunlik ishlaringizni kuzatib boring</p>
+        </div>
+        <div class="todo-wrapper">
+            <div class="todo-input-row">
+                <input type="text" id="todoInput" placeholder="Yangi vazifa qo'shing..." onkeydown="if(event.key==='Enter')addTodo()">
+                <button class="btn-primary" onclick="addTodo()">+ Qo'sh</button>
+            </div>
+            <div class="todo-filters">
+                <button class="filter-btn active" onclick="filterTodo('all', this)">Hammasi</button>
+                <button class="filter-btn" onclick="filterTodo('active', this)">Faol</button>
+                <button class="filter-btn" onclick="filterTodo('done', this)">Bajarilgan</button>
+            </div>
+            <div class="todo-stats" id="todoStats"></div>
+            <div class="todo-list" id="todoList"></div>
+        </div>
+    </div>
+
+    <!-- ===== CONTACT PAGE ===== -->
+    <div class="page" id="page-contact">
+        <div class="page-header">
+            <h1>Bog'<span>lanish</span></h1>
+            <p>Savollaringiz bormi? Yozing!</p>
+        </div>
+        <div class="contact-wrapper">
+            <div class="contact-info">
+                <h2>Salom! 👋</h2>
+                <p>Har qanday savol, taklif yoki hamkorlik uchun quyidagi ma'lumotlar orqali bog'lanishingiz mumkin. Tez orada javob beramiz!</p>
+                <div class="contact-cards">
+                    <div class="contact-card">
+                        <div class="contact-icon purple">📧</div>
+                        <div class="contact-card-info">
+                            <label>Email</label>
+                            <p>hello@devhub.uz</p>
+                        </div>
+                    </div>
+                    <div class="contact-card">
+                        <div class="contact-icon pink">📱</div>
+                        <div class="contact-card-info">
+                            <label>Telefon</label>
+                            <p>+998 90 123 45 67</p>
+                        </div>
+                    </div>
+                    <div class="contact-card">
+                        <div class="contact-icon teal">📍</div>
+                        <div class="contact-card-info">
+                            <label>Manzil</label>
+                            <p>Toshkent, O'zbekiston</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="contact-form">
+                <div id="contactFormBody">
+                    <div class="form-group">
+                        <label>ISM FAMILIYA</label>
+                        <input type="text" id="cName" placeholder="Sardor Toshmatov">
+                    </div>
+                    <div class="form-group">
+                        <label>EMAIL</label>
+                        <input type="email" id="cEmail" placeholder="sardor@email.com">
+                    </div>
+                    <div class="form-group">
+                        <label>MAVZU</label>
+                        <input type="text" id="cSubject" placeholder="Hamkorlik haqida">
+                    </div>
+                    <div class="form-group">
+                        <label>XABAR</label>
+                        <textarea id="cMessage" placeholder="Xabaringizni yozing..."></textarea>
+                    </div>
+                    <button class="btn-send" onclick="sendContact()">Yuborish →</button>
+                </div>
+                <div class="form-success" id="formSuccess">
+                    <span>🎉</span>
+                    <h3>Xabar yuborildi!</h3>
+                    <p>Tez orada siz bilan bog'lanamiz.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+// ===== THEME =====
+function toggleTheme() {
+    const html = document.documentElement;
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+}
+
+// ===== NAV =====
+function showPage(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    btn.classList.add('active');
+}
+
+// ===== CALCULATOR =====
+let calcStr = '';
+let lastResult = false;
+
+function calcPress(key) {
+    const valEl = document.getElementById('calcVal');
+    const exprEl = document.getElementById('calcExpr');
+    const ops = ['+', '-', '*', '/'];
+
+    if (key === 'C') {
+        calcStr = '';
+        valEl.textContent = '0';
+        exprEl.textContent = '';
+        lastResult = false;
+        return;
+    }
+
+    if (key === '±') {
+        if (calcStr !== '') {
+            // negate last number
+            calcStr = calcStr.replace(/(-?\d+\.?\d*)$/, m => String(-parseFloat(m)));
+            valEl.textContent = calcStr;
+        }
+        return;
+    }
+
+    if (key === '%') {
+        try {
+            calcStr = String(eval(calcStr) / 100);
+            valEl.textContent = calcStr;
+        } catch(e) {}
+        return;
+    }
+
+    if (key === '=') {
+        try {
+            exprEl.textContent = calcStr + ' =';
+            const res = eval(calcStr);
+            calcStr = String(parseFloat(res.toFixed(10)));
+            valEl.textContent = calcStr;
+            lastResult = true;
+        } catch(e) {
+            valEl.textContent = 'Xato';
+            calcStr = '';
+        }
+        return;
+    }
+
+    if (ops.includes(key)) {
+        lastResult = false;
+        if (calcStr && ops.includes(calcStr.slice(-1))) {
+            calcStr = calcStr.slice(0, -1);
+        }
+        calcStr += key;
+        valEl.textContent = calcStr;
+        exprEl.textContent = '';
+        return;
+    }
+
+    if (lastResult && !ops.includes(key)) {
+        calcStr = '';
+        lastResult = false;
+    }
+
+    if (key === '.' && calcStr.split(/[\+\-\*\/]/).pop().includes('.')) return;
+
+    calcStr += key;
+    valEl.textContent = calcStr;
+}
+
+// keyboard support
+document.addEventListener('keydown', e => {
+    const page = document.querySelector('.page.active');
+    if (!page || page.id !== 'page-calc') return;
+    const map = { 'Enter': '=', 'Backspace': null, 'Escape': 'C' };
+    if (map[e.key] !== undefined) {
+        if (e.key === 'Backspace') {
+            calcStr = calcStr.slice(0, -1);
+            document.getElementById('calcVal').textContent = calcStr || '0';
+        } else calcPress(map[e.key]);
+    } else if ('0123456789.+-*/'.includes(e.key)) {
+        calcPress(e.key);
+    }
+});
+
+// ===== TODO =====
+let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+let todoFilter = 'all';
+
+function saveTodos() { localStorage.setItem('todos', JSON.stringify(todos)); }
+
+function addTodo() {
+    const input = document.getElementById('todoInput');
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    todos.unshift({ id: Date.now(), text, done: false });
+    saveTodos();
+    input.value = '';
+    renderTodos();
+    input.focus();
+}
+
+function toggleTodo(id) {
+    const t = todos.find(t => t.id === id);
+    if (t) { t.done = !t.done; saveTodos(); renderTodos(); }
+}
+
+function deleteTodo(id) {
+    todos = todos.filter(t => t.id !== id);
+    saveTodos();
+    renderTodos();
+}
+
+function filterTodo(f, btn) {
+    todoFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTodos();
+}
+
+function renderTodos() {
+    const list = document.getElementById('todoList');
+    const stats = document.getElementById('todoStats');
+    const done = todos.filter(t => t.done).length;
+    stats.textContent = `${done}/${todos.length} bajarildi`;
+
+    let filtered = todos;
+    if (todoFilter === 'active') filtered = todos.filter(t => !t.done);
+    if (todoFilter === 'done') filtered = todos.filter(t => t.done);
+
+    if (filtered.length === 0) {
+        list.innerHTML = `<div class="todo-empty"><span>${todoFilter==='done'?'🎉':'📋'}</span>${
+            todoFilter==='done' ? "Hali hech narsa bajarilmagan" : "Vazifa yo'q. Birini qo'shing!"
+        }</div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(t => `
+        <div class="todo-item ${t.done?'done':''}" id="todo-${t.id}">
+            <div class="todo-check ${t.done?'checked':''}" onclick="toggleTodo(${t.id})"></div>
+            <span class="todo-text">${escHtml(t.text)}</span>
+            <button class="todo-delete" onclick="deleteTodo(${t.id})">✕</button>
+        </div>
+    `).join('');
+}
+
+function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+renderTodos();
+
+// ===== CONTACT =====
+function sendContact() {
+    const name = document.getElementById('cName').value.trim();
+    const email = document.getElementById('cEmail').value.trim();
+    const msg = document.getElementById('cMessage').value.trim();
+
+    if (!name || !email || !msg) {
+        // simple shake animation
+        const form = document.getElementById('contactFormBody');
+        form.style.animation = 'none';
+        form.style.outline = '2px solid #ff4f6d';
+        form.style.borderRadius = '12px';
+        setTimeout(() => { form.style.outline = 'none'; }, 1500);
+        return;
+    }
+
+    document.getElementById('contactFormBody').style.display = 'none';
+    document.getElementById('formSuccess').classList.add('show');
+
+    setTimeout(() => {
+        document.getElementById('contactFormBody').style.display = 'block';
+        document.getElementById('formSuccess').classList.remove('show');
+        ['cName','cEmail','cSubject','cMessage'].forEach(id => document.getElementById(id).value = '');
+    }, 4000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+td{
+    widht: 100px !important;
+    height: 100px !important;
+    text-align: center;
+    font-size: 30px;
+}
+input{
+    width: 100%;
+    height: 100%;
+    border: none ;
+    outline: none;
+    color: #fff;
+}
